@@ -25,7 +25,55 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Welinton Live | GTA VI, lives, gameplays e dicas","description":"Página de divulgação independente dos conteúdos de Welinton Ferreira.","inLanguage":"pt-BR","about":{"@type":"Person","name":"Welinton Ferreira","alternateName":"Welinton Live","sameAs":["https://www.youtube.com/@WelintonLive","https://www.instagram.com/welintonofc/"]}}</script>
 <link rel="stylesheet" href="styles.css?v=motion-v3">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<link rel="stylesheet" href="lazy-player.css?v=1">
+<style id="lazy-player-style">
+/* The real player is inserted only on activation; no controls are covered. */
+#videos .youtube-facade {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: #202020;
+  color: white;
+  cursor: pointer;
+  overflow: hidden;
+  border-radius: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+#videos .youtube-facade img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#videos .youtube-facade img[hidden] { display: none; }
+#videos .youtube-play-badge {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 65px;
+  height: 46px;
+  border-radius: 12px;
+  color: #fff;
+  background: #e52129;
+  box-shadow: 0 2px 12px #0005;
+  transition: transform .2s, background .2s;
+  pointer-events: none;
+}
+#videos .youtube-facade:focus-visible { outline: 2px solid white; outline-offset: -4px; }
+@media (hover: hover) and (pointer: fine) {
+  #videos .youtube-facade:hover .youtube-play-badge { transform: scale(1.06); background: #ff0033; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #videos .youtube-facade img, #videos .youtube-play-badge { transition: none; transform: none !important; }
+}
+
+</style>
 </head>
 <body>
 <div class="scroll-progress" aria-hidden="true"></div>
@@ -38,7 +86,7 @@
 <main id="inicio">
 <section class="wrap hero" aria-labelledby="hero-title"><div class="hero-copy"><div class="identity"><img src="assets/perfil.webp" decoding="async" alt="" width="43" height="43"><div><b>Welinton Ferreira</b>@WelintonLive</div></div><h1 id="hero-title">Welinton<br><span>Live.</span></h1><p class="intro">Lives, gameplays e dicas de GTA VI e outros jogos.</p><div class="actions"><a class="button primary" href="https://www.youtube.com/@WelintonLive" target="_blank" rel="noopener noreferrer"><svg class="icon" aria-hidden="true"><use href="#youtube"/></svg>Canal no YouTube<svg class="icon" aria-hidden="true"><use href="#external"/></svg></a><a class="button secondary" href="https://www.instagram.com/welintonofc/" target="_blank" rel="noopener noreferrer"><svg class="icon" aria-hidden="true"><use href="#insta"/></svg>Instagram</a></div><div class="hero-stat stats-duo" aria-label="Estatísticas de YouTube e Instagram"><div class="stat-item"><strong class="stat-number" data-count="5.8" data-decimals="1" data-suffix=" milhões" aria-label="Mais de 5,8 milhões">+5,8 milhões</strong><span>Visualizações nas redes sociais</span></div><div class="stat-item"><strong class="stat-number" data-count="8" data-decimals="0" data-suffix=" mil" aria-label="Mais de 8 mil">+8 mil</strong><span>Seguidores e inscritos</span></div></div></div><div class="hero-visual"><div class="cover"><img src="assets/capa.webp" fetchpriority="high" alt="Welinton em arte de GTA VI" width="720" height="404"></div><div class="schedule"><div><strong>Lives de segunda a sexta</strong><p>A partir das 18h</p><!-- LIVE_STATUS --></div><a class="time" href="https://www.youtube.com/@WelintonLive/streams" target="_blank" rel="noopener noreferrer" aria-label="Acessar lives no YouTube"><svg class="icon" aria-hidden="true"><use href="#external"/></svg></a></div></div>
 </section>
-<section class="section" id="videos" aria-labelledby="videos-title"><div class="wrap"><div class="section-head"><h2 id="videos-title">Os vídeos mais assistidos do canal</h2><a class="text-link" href="https://www.youtube.com/@WelintonLive/videos?view=0&amp;sort=p" target="_blank" rel="noopener noreferrer">Ver todos no YouTube<svg class="icon" aria-hidden="true"><use href="#external"/></svg></a></div><div id="video-ranking-mount"></div>
+<section class="section" id="videos" aria-labelledby="videos-title"><div class="wrap"><div class="section-head"><h2 id="videos-title">Os vídeos mais assistidos do canal</h2><a class="text-link" href="https://www.youtube.com/@WelintonLive/videos?view=0&amp;sort=p" target="_blank" rel="noopener noreferrer">Ver todos no YouTube<svg class="icon" aria-hidden="true"><use href="#external"/></svg></a></div><div id="video-ranking-mount"><p><a class="text-link" href="https://www.youtube.com/@WelintonLive/videos?view=0&amp;sort=p">Assistir aos vídeos no YouTube ↗</a></p></div>
 <template id="video-ranking-source">
 <!-- VIDEO_GRID_START -->
 <div class="video-grid">
@@ -50,7 +98,7 @@
 </article></div>
 <!-- VIDEO_GRID_END -->
 </template>
-<noscript><p><a href="https://www.youtube.com/@WelintonLive/videos?view=0&amp;sort=p">Assista aos vídeos mais assistidos no YouTube.</a></p></noscript></div>
+</div>
 </section>
 <section class="section" id="reels" aria-labelledby="reels-title"><div class="wrap"><div class="section-head reels-head"><div><h2 id="reels-title">Reels em destaque</h2><p class="reels-subtitle">Os destaques do Instagram do Welinton.</p></div><a class="text-link" href="https://www.instagram.com/welintonofc/reels/" target="_blank" rel="noopener noreferrer">Ver todos os Reels<svg class="icon" aria-hidden="true"><use href="#external"/></svg></a></div><div class="reel-grid"><a class="reel-card" href="https://www.instagram.com/reel/DgppVq5gJ3K/" target="_blank" rel="noopener noreferrer"><div class="reel-image"><img src="assets/reel-carro-blindado.webp" width="720" height="960" alt="" loading="lazy" decoding="async"></div><div class="reel-label"><div class="reel-info"><h3>Carro blindado no GTA 6</h3><span class="reel-views">507 mil visualizações</span></div><svg class="icon" aria-hidden="true"><use href="#external"/></svg></div></a><a class="reel-card" href="https://www.instagram.com/reel/DgdS9mtskk_/" target="_blank" rel="noopener noreferrer"><div class="reel-image"><img src="assets/reel-john-wick.webp" width="720" height="960" alt="" loading="lazy" decoding="async"></div><div class="reel-label"><div class="reel-info"><h3>John Wick no GTA 6</h3><span class="reel-views">450 mil visualizações</span></div><svg class="icon" aria-hidden="true"><use href="#external"/></svg></div></a><a class="reel-card" href="https://www.instagram.com/reel/Dgk9n6Dzuwq/" target="_blank" rel="noopener noreferrer"><div class="reel-image"><img src="assets/reel-pegando-fogo.webp" width="720" height="960" alt="" loading="lazy" decoding="async"></div><div class="reel-label"><div class="reel-info"><h3>Bug no GTA 6 — Pegando fogo</h3><span class="reel-views">314 mil visualizações</span></div><svg class="icon" aria-hidden="true"><use href="#external"/></svg></div></a><a class="reel-card" href="https://www.instagram.com/reel/DgphYsRMASn/" target="_blank" rel="noopener noreferrer"><div class="reel-image"><img src="assets/reel-novo-bug.webp" width="720" height="960" alt="" loading="lazy" decoding="async"></div><div class="reel-label"><div class="reel-info"><h3>Novo bug no GTA 6</h3><span class="reel-views">185 mil visualizações</span></div><svg class="icon" aria-hidden="true"><use href="#external"/></svg></div></a></div></div>
 </section>
@@ -60,7 +108,75 @@
 <footer class="footer"><div class="wrap"><span>Welinton Live · Página de divulgação independente. <span class="footer-year"> · <time id="footer-year">2026</time></span> <span class="footer-credit">· Desenvolvido por <strong>Jordan Martins</strong> · <a class="credit-instagram" href="https://www.instagram.com/eu.dkar/" target="_blank" rel="noopener noreferrer">@eu.dkar</a></span></span><div class="footer-links"><a href="privacidade.html">Privacidade</a><button class="share-trigger footer-share" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#share"/></svg>Compartilhar</button><a href="#topo">Voltar ao topo ↑</a></div></div>
 </footer>
 <div class="feedback-toast" role="status" aria-live="polite" aria-atomic="true"></div>
-<script src="lazy-player.js?v=1" defer></script>
+<script id="lazy-player-script">
+/* Lightweight YouTube facade. The API-generated ranking remains the source of truth. */
+(() => {
+  'use strict';
+  const source = document.getElementById('video-ranking-source');
+  const mount = document.getElementById('video-ranking-mount');
+  if (!source || !mount) return;
+  const content = source.content.cloneNode(true);
+  try {
+  for (const frame of content.querySelectorAll('.video-image iframe')) {
+    const url = new URL(frame.getAttribute('src'), document.baseURI);
+    const match = /^\/embed\/([A-Za-z0-9_-]{11})$/.exec(url.pathname);
+    if (!match || !['www.youtube-nocookie.com', 'www.youtube.com'].includes(url.hostname)) continue;
+    const id = match[1];
+    const title = frame.title || 'Vídeo do YouTube';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'youtube-facade';
+    button.setAttribute('aria-label', 'Reproduzir: ' + title);
+    const thumbnail = document.createElement('img');
+    thumbnail.alt = '';
+    thumbnail.decoding = 'async';
+    thumbnail.loading = 'lazy';
+    thumbnail.width = 1280;
+    thumbnail.height = 720;
+    thumbnail.referrerPolicy = 'strict-origin-when-cross-origin';
+    const resolutions = [['maxresdefault', 640], ['sddefault', 480], ['hqdefault', 320], ['mqdefault', 240]];
+    let attempt = 0;
+    function loadThumbnail() {
+      if (attempt >= resolutions.length) { thumbnail.hidden = true; return; }
+      thumbnail.src = 'https://i.ytimg.com/vi/' + id + '/' + resolutions[attempt][0] + '.jpg';
+    }
+    function nextThumbnail() { attempt++; loadThumbnail(); }
+    thumbnail.addEventListener('error', nextThumbnail);
+    thumbnail.addEventListener('load', () => {
+      // Missing maxres images sometimes return a small placeholder with HTTP 200.
+      if (attempt < resolutions.length && thumbnail.naturalWidth < resolutions[attempt][1]) nextThumbnail();
+    });
+    const badge = document.createElement('span');
+    badge.className = 'youtube-play-badge';
+    badge.setAttribute('aria-hidden', 'true');
+    badge.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" focusable="false"><path fill="currentColor" d="M8 4.5v15l12-7.5z"/></svg>';
+    button.append(thumbnail, badge);
+    frame.replaceWith(button);
+    loadThumbnail();
+    button.addEventListener('click', () => {
+      url.searchParams.set('autoplay', '1');
+      url.searchParams.set('playsinline', '1');
+      frame.src = url.href;
+      frame.loading = 'eager';
+      frame.referrerPolicy = 'strict-origin-when-cross-origin';
+      frame.setAttribute('allowfullscreen', '');
+      button.replaceWith(frame);
+      frame.focus({preventScroll:true});
+    }, {once:true});
+  }
+  } catch (error) {
+    console.warn("Player sob demanda indisponível; exibindo os players oficiais.");
+    mount.replaceWith(source.content.cloneNode(true));
+    source.remove();
+    return;
+  }
+  if (content.querySelector(".video-card")) {
+    mount.replaceWith(content);
+    source.remove();
+  }
+})();
+
+</script>
 <script src="script.js?v=motion-v3" defer>
 </script>
 </body></html>
