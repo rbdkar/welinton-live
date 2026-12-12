@@ -101,22 +101,25 @@ if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: re
 }
 
 
-// Animate the supplied statistics once, when the statistics become visible.
+// Independent, per-page animation. Keep the final HTML values as the source of truth.
 const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
 const statNumbers = [...document.querySelectorAll(".stat-number")];
 const statGroup = document.querySelector(".stats-duo");
-const statsFormatters = statNumbers.map(el => new Intl.NumberFormat("pt-BR", {
-  minimumFractionDigits: Number(el.dataset.decimals),
-  maximumFractionDigits: Number(el.dataset.decimals)
-}));
-function renderStats(fraction) {
-  statNumbers.forEach((el, i) => {
-    el.textContent = "+" + statsFormatters[i].format(Number(el.dataset.count) * fraction) + el.dataset.suffix;
-  });
-}
+const stats = statNumbers.map(el => ({
+  el, final: el.textContent, count: Number(el.dataset.count),
+  suffix: el.dataset.suffix || "", decimals: Number(el.dataset.decimals || 0)
+})).filter(x => Number.isFinite(x.count) && Number.isInteger(x.decimals) && x.decimals >= 0 && x.decimals <= 10);
 let statsStarted = false;
 let statsFrame = 0;
 let statsObserver;
+let introDone = false;
+function renderStats(fraction) {
+  for (const x of stats) {
+    x.el.textContent = fraction === 1 ? x.final : "+" + new Intl.NumberFormat("pt-BR", {
+      minimumFractionDigits: x.decimals, maximumFractionDigits: x.decimals
+    }).format(x.count * fraction) + x.suffix;
+  }
+}
 function finishStats() {
   cancelAnimationFrame(statsFrame);
   statsObserver?.disconnect();
@@ -124,34 +127,37 @@ function finishStats() {
   renderStats(1);
 }
 function startStats() {
-  if (statsStarted) return;
+  if (!introDone || statsStarted || !stats.length || document.hidden) return;
+  if (motionPreference.matches) { finishStats(); return; }
+  if (statGroup) {
+    const rect = statGroup.getBoundingClientRect();
+    if (rect.bottom <= 0 || rect.top >= innerHeight) return;
+  }
   statsStarted = true;
   statsObserver?.disconnect();
-  if (motionPreference.matches) { finishStats(); return; }
-  const start = performance.now() + 320;
-  const duration = 2250;
-  function countFrame(now) {
+  renderStats(0);
+  let start;
+  function tick(now) {
     if (motionPreference.matches) { finishStats(); return; }
-    const fraction = Math.max(0, Math.min(1, (now - start) / duration));
-    // Ease out, slowly reaching the final value without overshooting.
+    start ??= now;
+    const fraction = Math.min(1, (now - start) / 2250);
     renderStats(1 - Math.pow(1 - fraction, 2));
-    if (fraction < 1) statsFrame = requestAnimationFrame(countFrame);
+    if (fraction < 1) statsFrame = requestAnimationFrame(tick);
     else renderStats(1);
   }
-  statsFrame = requestAnimationFrame(countFrame);
+  statsFrame = requestAnimationFrame(tick);
 }
-if (statNumbers.length && !motionPreference.matches) {
+if (stats.length && !motionPreference.matches) {
   renderStats(0);
   if (statGroup && "IntersectionObserver" in window) {
-    statsObserver = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) startStats();
-    }, { threshold: .25 });
+    statsObserver = new IntersectionObserver(() => startStats(), { threshold: 0 });
     statsObserver.observe(statGroup);
-  } else startStats();
-  motionPreference.addEventListener("change", event => {
-    if (event.matches) finishStats();
-  });
-}
+  }
+  window.addEventListener("scroll", startStats, { passive: true });
+  window.addEventListener("resize", startStats);
+  document.addEventListener("visibilitychange", startStats);
+} else finishStats();
+motionPreference.addEventListener("change", event => { if (event.matches) finishStats(); });
 
 // One-time section-divider transitions, without hiding any content.
 if ("IntersectionObserver" in window && !motionPreference.matches) {
@@ -223,22 +229,44 @@ if (cover) {
   motionPreference.addEventListener("change", () => cover.classList.remove("light-active"));
 }
 
-// Short brand reveal, only once per browser tab. No blocking of content or media.
-let introSeen = false;
-try { introSeen = sessionStorage.getItem("welinton-intro-v1") === "1"; } catch (_) {}
-if (!introSeen && !motionPreference.matches && !location.hash) {
-  try { sessionStorage.setItem("welinton-intro-v1", "1"); } catch (_) {}
+// Replay the brand reveal on each fresh page load, then start the counters.
+function completeIntro() {
+  introDone = true;
+  requestAnimationFrame(startStats);
+}
+function playIntro() {
+  if (motionPreference.matches || (location.hash && !["#topo", "#inicio"].includes(location.hash))) {
+    completeIntro();
+    return;
+  }
   const intro = document.createElement("div");
   intro.className = "site-intro";
   intro.setAttribute("aria-hidden", "true");
   intro.innerHTML = '<div class="intro-brand">welinton<span>.</span></div>';
+  // Independent timing: the previous 560ms effect often ended before it was noticed.
+  intro.style.animationDuration = "1050ms";
+  intro.firstElementChild.style.animationDuration = "1050ms";
   document.body.append(intro);
-  const dismiss = () => intro.remove();
+  let done = false;
+  let timer;
+  const dismiss = () => {
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    window.removeEventListener("keydown", dismiss);
+    window.removeEventListener("pointerdown", dismiss);
+    motionPreference.removeEventListener("change", onMotionChange);
+    intro.remove();
+    completeIntro();
+  };
+  const onMotionChange = event => { if (event.matches) dismiss(); };
   intro.addEventListener("animationend", event => { if (event.target === intro) dismiss(); });
-  window.addEventListener("keydown", dismiss, {once:true});
-  window.addEventListener("pointerdown", dismiss, {once:true});
-  setTimeout(dismiss, 700);
+  window.addEventListener("keydown", dismiss, { once: true });
+  window.addEventListener("pointerdown", dismiss, { once: true });
+  motionPreference.addEventListener("change", onMotionChange);
+  timer = setTimeout(dismiss, 1250);
 }
+playIntro();
 const year = document.getElementById("footer-year");
 if (year) { const current = String(new Date().getFullYear()); year.textContent = current; year.dateTime = current; }
 
