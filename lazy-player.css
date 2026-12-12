@@ -1,0 +1,46 @@
+/* The real player is inserted only on activation; no controls are covered. */
+#videos .youtube-facade {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: #202020;
+  color: white;
+  cursor: pointer;
+  overflow: hidden;
+  border-radius: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+#videos .youtube-facade img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#videos .youtube-facade img[hidden] { display: none; }
+#videos .youtube-play-badge {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 65px;
+  height: 46px;
+  border-radius: 12px;
+  color: #fff;
+  background: #e52129;
+  box-shadow: 0 2px 12px #0005;
+  transition: transform .2s, background .2s;
+  pointer-events: none;
+}
+#videos .youtube-facade:focus-visible { outline: 2px solid white; outline-offset: -4px; }
+@media (hover: hover) and (pointer: fine) {
+  #videos .youtube-facade:hover .youtube-play-badge { transform: scale(1.06); background: #ff0033; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #videos .youtube-facade img, #videos .youtube-play-badge { transition: none; transform: none !important; }
+}
