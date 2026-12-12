@@ -24,6 +24,24 @@ def api(resource, **params):
     except (URLError, TimeoutError, OSError, ValueError):
         raise RuntimeError(f'YouTube API: não foi possível consultar {resource}.') from None
 
+def duration_seconds(value):
+    # ISO 8601 durations from YouTube contentDetails.
+    m = re.fullmatch(r'P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?', value or '')
+    if not m:
+        return 0
+    days, hours, minutes, seconds = (int(x or 0) for x in m.groups())
+    return days * 86400 + hours * 3600 + minutes * 60 + seconds
+
+def is_regular_video(v):
+    status = v.get('status', {})
+    snippet = v.get('snippet', {})
+    return (status.get('privacyStatus') == 'public'
+            and status.get('embeddable') is True
+            and snippet.get('liveBroadcastContent') == 'none'
+            and not v.get('liveStreamingDetails')
+            and duration_seconds(v.get('contentDetails', {}).get('duration')) > 180
+            and 'viewCount' in v.get('statistics', {}))
+
 def retrieve():
     items = api('channels', part='statistics,contentDetails', forHandle=HANDLE).get('items', [])
     if not items: raise RuntimeError('Canal não encontrado.')
@@ -43,9 +61,8 @@ def retrieve():
     ids = list(dict.fromkeys(ids))
     videos = []
     for start in range(0, len(ids), 50):
-        for v in api('videos', part='snippet,statistics,status', id=','.join(ids[start:start+50])).get('items', []):
-            s = v.get('status', {})
-            if s.get('privacyStatus') == 'public' and s.get('embeddable') and v.get('snippet',{}).get('liveBroadcastContent') not in ('live','upcoming') and 'viewCount' in v.get('statistics',{}):
+        for v in api('videos', part='snippet,statistics,status,contentDetails,liveStreamingDetails', id=','.join(ids[start:start+50])).get('items', []):
+            if is_regular_video(v):
                 videos.append({'id':v['id'], 'title':v['snippet']['title'], 'views':int(v['statistics']['viewCount'])})
     videos.sort(key=lambda v: (-v['views'], v['id']))
     live = None
@@ -66,24 +83,14 @@ def valid_id(v): return isinstance(v,str) and bool(re.fullmatch(r'[A-Za-z0-9_-]{
 
 def render(html, data, now):
     if not data: return html
-    date = now.strftime('%d/%m/%Y %H:%M UTC')
     expiration = (now + timedelta(days=29)).isoformat()
-    stamp = escape(date)
-    sub = data['subscribers']
-    summary = f'<strong>{num(data["views"])}</strong> visualizações do canal'
-    if sub is not None: summary += f' <span>·</span> <strong>{num(sub)}</strong> inscritos'
-    summary += f' <span>·</span> <strong>{num(data["videoCount"])}</strong> vídeos'
-    metrics = f'<p class="yt-current" data-api-expires="{expiration}"><b>YouTube</b> · {summary}<small>Atualizado em {stamp} · Fonte: YouTube Data API</small></p>'
-    html = html.replace('<!-- YOUTUBE_STATS -->', metrics)
     cards = []
     for rank,v in enumerate(data['videos'],1):
         if not valid_id(v['id']): continue
         id = v['id']; title = escape(v['title'],quote=True)
-        cards.append(f'''<article class="video-card"><div class="video-image"><iframe src="https://www.youtube-nocookie.com/embed/{id}?rel=0&amp;playsinline=1" title="{title}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"></iframe></div><div class="video-text"><span class="rank">{rank:02}</span><div><h3><a href="https://www.youtube.com/watch?v={id}" target="_blank" rel="noopener noreferrer">{title}</a></h3><p>{num(v['views'])} visualizações</p></div></div></article>''')
+        cards.append(f'''<article class="video-card"><div class="video-image"><iframe src="https://www.youtube-nocookie.com/embed/{id}?rel=0&amp;playsinline=1" title="{title}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"></iframe></div><div class="video-text"><span class="rank">{rank:02}</span><div><h3><a href="https://www.youtube.com/watch?v={id}" target="_blank" rel="noopener noreferrer">{title}</a></h3></div></div></article>''')
     if cards:
         html = re.sub(r'<div class="video-grid">.*?</article></div>',lambda m: f'<div class="video-grid" data-api-expires="{expiration}">'+''.join(cards)+'</div>',html,count=1,flags=re.S)
-        html = html.replace('Os vídeos mais assistidos do canal</h2>','Os vídeos mais assistidos do canal</h2>')
-        html = html.replace('<!-- YOUTUBE_RANK_NOTE -->',f'<p class="yt-rank-note" data-api-expires="{expiration}">Vídeos públicos incorporáveis, incluindo Shorts. Fonte: YouTube Data API · {stamp}</p>')
     live = data.get('live')
     if valid_id(live):
         expires = (now+timedelta(minutes=40)).isoformat()
@@ -93,8 +100,9 @@ def render(html, data, now):
 def main():
     if OUT.exists(): shutil.rmtree(OUT)
     OUT.mkdir()
-    for filename in ('index.html','404.html','styles.css','script.js','privacidade.html','.nojekyll','configurar-url.py'):
+    for filename in ('index.html','404.html','styles.css','script.js','privacidade.html','configurar-url.py'):
         shutil.copy2(ROOT/filename, OUT/filename)
+    (OUT/'.nojekyll').touch()
     shutil.copytree(ROOT/'assets',OUT/'assets')
     base = os.environ.get('SITE_URL','')
     if base: subprocess.run([sys.executable,str(OUT/'configurar-url.py'),base],check=True)
