@@ -39,7 +39,9 @@ def is_regular_video(v):
             and status.get('embeddable') is True
             and snippet.get('liveBroadcastContent') == 'none'
             and not v.get('liveStreamingDetails')
-            and duration_seconds(v.get('contentDetails', {}).get('duration')) > 180
+            # Shorts can last up to 180 seconds; allow one second for transcoding variance.
+            and duration_seconds(v.get('contentDetails', {}).get('duration')) > 181
+            and valid_id(v.get('id'))
             and 'viewCount' in v.get('statistics', {}))
 
 def retrieve():
@@ -78,7 +80,19 @@ def retrieve():
         print('::warning::' + str(e) + ' Status de live indisponível.')
     return {'views':int(stats['viewCount']), 'subscribers':None if stats.get('hiddenSubscriberCount') else int(stats['subscriberCount']), 'videoCount':int(stats['videoCount']), 'videos':videos[:3], 'live':live}
 
-def num(value): return f'{int(value):,}'.replace(',','.')
+def num(value):
+    """Compact pt-BR counts; rank still uses the unrounded integer."""
+    from decimal import Decimal, ROUND_HALF_UP
+    n = max(0, int(value))
+    if n < 1000:
+        return str(n)
+    divisor = 1000 if n < 1000000 else 1000000
+    rounded = (Decimal(n) / divisor).quantize(Decimal('0.1'), rounding=ROUND_HALF_UP)
+    if divisor == 1000 and rounded >= 1000:
+        divisor = 1000000
+        rounded = (Decimal(n) / divisor).quantize(Decimal('0.1'), rounding=ROUND_HALF_UP)
+    label = format(rounded, 'f').removesuffix('.0').replace('.', ',')
+    return label + (' mil' if divisor == 1000 else ' milhão' if rounded == 1 else ' milhões')
 def valid_id(v): return isinstance(v,str) and bool(re.fullmatch(r'[A-Za-z0-9_-]{11}',v))
 
 def render(html, data, now):
@@ -88,9 +102,11 @@ def render(html, data, now):
     for rank,v in enumerate(data['videos'],1):
         if not valid_id(v['id']): continue
         id = v['id']; title = escape(v['title'],quote=True)
-        cards.append(f'''<article class="video-card"><div class="video-image"><iframe src="https://www.youtube-nocookie.com/embed/{id}?rel=0&amp;playsinline=1" title="{title}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"></iframe></div><div class="video-text"><span class="rank">{rank:02}</span><div><h3><a href="https://www.youtube.com/watch?v={id}" target="_blank" rel="noopener noreferrer">{title}</a></h3></div></div></article>''')
+        cards.append(f'''<article class="video-card"><div class="video-image"><iframe id="youtube-{id}" name="youtube-{id}" src="https://www.youtube-nocookie.com/embed/{id}?rel=0&amp;playsinline=1" title="{title}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"></iframe></div><div class="video-text"><span class="rank">{rank:02}</span><div><h3><a href="https://www.youtube.com/watch?v={id}" target="_blank" rel="noopener noreferrer">{title}</a></h3><p>{num(v['views'])} visualizações</p></div></div></article>''')
     if cards:
-        html = re.sub(r'<div class="video-grid">.*?</article></div>',lambda m: f'<div class="video-grid" data-api-expires="{expiration}">'+''.join(cards)+'</div>',html,count=1,flags=re.S)
+        html, replaced = re.subn(r'<!-- VIDEO_GRID_START -->.*?<!-- VIDEO_GRID_END -->', lambda m: '<!-- VIDEO_GRID_START -->\n'+f'<div class="video-grid" data-api-expires="{expiration}">'+''.join(cards)+'</div>\n<!-- VIDEO_GRID_END -->', html, count=1, flags=re.S)
+        if replaced != 1:
+            raise RuntimeError('Marcadores do ranking ausentes: atualize index.html junto com scripts/build.py.')
     live = data.get('live')
     if valid_id(live):
         expires = (now+timedelta(minutes=40)).isoformat()
